@@ -333,7 +333,7 @@
 <div class="modal-mask" id="import-modal">
   <div class="modal-box">
     <div class="modal-title">导入单词 / 短文</div>
-    <!-- class="modal-sub">格式：英文 /音标/ 中文；英文+中文或大段纯英文-->
+    <div class="modal-sub">格式：英文 /音标/ 中文；英文+中文或大段纯英文</div>
     <div class="grade-group">
       <div class="grade-head"><span class="tag art">短文</span> 内置短文练习</div>
       <div class="unit-grid">
@@ -393,6 +393,7 @@
     <div class="auto-tip">💡听力模式：语音读完后3秒无操作自动切换下一句（离线词典）</div>
     <div class="speak-bar">
       <button class="btn-speak" onclick="playListenSentence()">🔊播放读音</button>
+      <button class="btn-speak" id="btn-listen-pause" onclick="toggleListenPause()">⏸暂停</button>
     </div>
     <div class="err-tip" id="listen-err-tip"></div>
     <div class="listen-nav">
@@ -450,6 +451,25 @@ let currentMode = "listen";
 let shuffleOn = false;
 let readZhAfterEn = false;
 let showPhoneticOn = false;
+let listenPaused = false;
+// ==========上次练习记录本地存储模块==========
+const LAST_SESSION_KEY = "english_last_session";
+let lastSource = null; // {type:'article', key} 或 {type:'text', content}
+function saveLastSession(){
+  try{
+    localStorage.setItem(LAST_SESSION_KEY, JSON.stringify({
+      source: lastSource,
+      mode: currentMode,
+      idx: curIdx
+    }));
+  }catch(e){}
+}
+function readLastSession(){
+  try{
+    const raw = localStorage.getItem(LAST_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
 // ==========自定义文本本地存储模块==========
 const STORAGE_KEY = "english_custom_texts";
 function getCustomTexts(){
@@ -520,6 +540,8 @@ function renderCustomTextUI(){
     loadBtn.title="点击加载该文本";
     loadBtn.onclick = ()=>{
       closeImportModal();
+      lastSource = {type:'text', content:item.content};
+      saveLastSession();
       startPracticeFromText(item.content);
     };
     const delBtn = document.createElement("button");
@@ -542,340 +564,6 @@ const wordDict = {
   "sad":"/sæd/",
   "angry":"/ˈæŋɡri/",
   "tired":"/ˈtaɪəd/",
-"fun":"/fʌn/",
-"show":"/ʃəʊ/",
-"turn":"/tɜːn/",
-"apple":"/ˈæpl/",
-"o'clock":"/əˈklɒk/",
-"want":"/wɒnt/",
-"for":"/fɔː(r)/",
-"dinner":"/ˈdɪnə(r)/",
-"yummy":"/ˈjʌmi/",
-"food":"/fuːd/",
-"eat":"/iːt/",
-"banana":"/bəˈnɑːnə/",
-"rice":"/raɪs/",
-"noodle":"/ˈnuːdl/",
-"milk":"/mɪlk/",
-"bread":"/bred/",
-"like":"/laɪk/",
-"but":"/bʌt/",
-"good":"/ɡʊd/",
-"us":"/ʌs/",
-"cake":"/keɪk/",
-"sweet":"/swiːt/",
-"ice cream":"/ˈaɪs kriːm/",
-"ice":"/aɪs/",
-"cream":"/kriːm/",
-"weather":"/ˈweðə(r)/",
-"windy":"/ˈwɪndi/",
-"snowy":"/ˈsnəʊi/",
-"rainy":"/ˈreɪni/",
-"sunny":"/ˈsʌni/",
-"worry":"/ˈwʌri/",
-"wait":"/weɪt/",
-"later":"/ˈleɪtə(r)/",
-"egg":"/eɡ/",
-"other":"/ˈʌðə(r)/",
-"season":"/ˈsiːzn/",
-"spring":"/sprɪŋ/",
-"summer":"/ˈsʌmə(r)/",
-"autumn":"/ˈɔːtəm/",
-"winter":"/ˈwɪntə(r)/",
-"year":"/jɪə(r)/",
-"lots of":"/lɒts ɒv/",
-"make":"/meɪk/",
-"some":"/sʌm/",
-"hat":"/hæt/",
-"clothes":"/kləʊðz/",
-"shirt":"/ʃɜːt/",
-"skirt":"/skɜːt/",
-"coat":"/kəʊt/",
-"shoe":"/ʃuː/",
-"put":"/pʊt/",
-"them":"/ðəm/",
-"sun":"/sʌn/",
-"put on":"/pʊt ɒn/",
-"on":"/ɒn/",
-"sit":"/sɪt/",
-"jump":"/dʒʌmp/",
-"favourite":"/ˈfeɪvərɪt/",
-"holiday":"/ˈhɒlədeɪ/",
-"paper‑cut":"/ˈpeɪpə kʌt/",
-"up":"/ʌp/",
-"put up":"/pʊt ʌp/",
-"lucky":"/ˈlʌki/",
-"kite":"/kaɪt/",
-"card":"/kɑːd/",
-"sport":"/spɔːt/",
-"high":"/haɪ/",
-"far":"/fɑː(r)/",
-"ping‑pong":"/ˈpɪŋ pɒŋ/",
-"volleyball":"/ˈvɒlibɔːl/",
-"across":"/əˈkrɒs/",
-"hope":"/həʊp/",
-"lose":"/luːz/",
-"because":"/bɪˈkɒz/",
-"because of":"/bɪˈkɒz ɒv/",
-"cancer":"/ˈkænsə(r)/",
-"money":"/ˈmʌni/",
-"hard":"/hɑːd/",
-"kind":"/kaɪnd/",
-"keep":"/kiːp/",
-"month":"/mʌnθ/",
-"ill":"/ɪl/",
-"remember":"/rɪˈmembə(r)/",
-"fail":"/feɪl/",
-"give":"/ɡɪv/",
-"give up":"/ɡɪv ʌp/",
-"never":"/ˈnevə(r)/",
-"try":"/traɪ/",
-"try your best":"/traɪ jɔː(r) best/",
-"star":"/stɑː(r)/",
-"ability":"/əˈbɪləti/",
-"player":"/ˈpleɪə(r)/",
-"phew":"/fjuː/",
-"wash":"/wɒʃ/",
-"dish":"/dɪʃ/",
-"feed":"/fiːd/",
-"sweep":"/swiːp/",
-"floor":"/flɔː(r)/",
-"rubbish":"/ˈrʌbɪʃ/",
-"chore":"/tʃɔː(r)/",
-"to‑do":"/tə duː/",
-"may":"/meɪ/",
-"outside":"/ˌaʊtˈsaɪd/",
-"tidy":"/ˈtaɪdi/",
-"easy":"/ˈiːzi/",
-"clean":"/kliːn/",
-"woof":"/wʊf/",
-"job":"/dʒɒb/",
-"Good job":"/ɡʊd dʒɒb/",
-"dirty":"/ˈdɜːti/",
-"desk":"/desk/",
-"wall":"/wɔːl/",
-"again":"/əˈɡen/",
-"also":"/ˈɔːlsəʊ/",
-"sunshine":"/ˈsʌnʃaɪn/",
-"feel":"/fiːl/",
-"sometimes":"/ˈsʌmtaɪmz/",
-"helpful":"/ˈhelpfl/",
-"warm":"/wɔːm/",
-"water":"/ˈwɔːtə(r)/",
-"yard":"/jɑːd/",
-"helper":"/ˈhelpə(r)/",
-"pick":"/pɪk/",
-"cow":"/kaʊ/",
-"cut":"/kʌt/",
-"grass":"/ɡrɑːs/",
-"cloud":"/klaʊd/",
-"by":"/baɪ/",
-"cloudy":"/ˈklaʊdi/",
-"wind":"/wɪnd/",
-"blow":"/bləʊ/",
-"rain":"/reɪn/",
-"snow":"/snəʊ/",
-"any":"/ˈeni/",
-"cold":"/kəʊld/",
-"or":"/ɔː(r)/",
-"enjoy":"/ɪnˈdʒɔɪ/",
-"diary":"/ˈdaɪəri/",
-"teacher":"/ˈtiːtʃə(r)/",
-"taste":"/teɪst/",
-"real":"/ˈriːəl/",
-"turn on":"/tɜːn ɒn/",
-"TV":"/ˌtiː ˈviː/",
-"tv":"/ˌtiː ˈviː/",
-"report":"/rɪˈpɔːt/",
-"birthday":"/ˈbɜːθdeɪ/",
-"fly":"/flaɪ/",
-"snowstorm":"/ˈsnəʊstɔːm/",
-"beach":"/biːtʃ/",
-"sea":"/siː/",
-"equator":"/ɪˈkweɪtə(r)/",
-"round":"/raʊnd/",
-"all year round":"/ɔːl jɪə(r) raʊnd/",
-"quite":"/kwaɪt/",
-"join":"/dʒɔɪn/",
-"bus":"/bʌs/",
-"car":"/kɑː(r)/",
-"train":"/treɪn/",
-"city":"/ˈsɪti/",
-"town":"/taʊn/",
-"ship":"/ʃɪp/",
-"plane":"/pleɪn/",
-"sky":"/skaɪ/",
-"place":"/pleɪs/",
-"near":"/nɪə(r)/",
-"travel":"/ˈtrævl/",
-"way":"/weɪ/",
-"minute":"/ˈmɪnɪt/",
-"wear":"/weə(r)/",
-"live":"/lɪv/",
-"away":"/əˈweɪ/",
-"truck":"/trʌk/",
-"bamboo":"/ˌbæmˈbuː/",
-"bike":"/baɪk/",
-"ring":"/rɪŋ/",
-"beep":"/biːp/",
-"subway":"/ˈsʌbweɪ/",
-"whoosh":"/wuːʃ/",
-"tram":"/træm/",
-"chug":"/tʃʌɡ/",
-"wheel":"/wiːl/",
-"left":"/left/",
-"straight":"/streɪt/",
-"library":"/ˈlaɪbrəri/",
-"centre":"/ˈsentə(r)/",
-"cinema":"/ˈsɪnəmə/",
-"hospital":"/ˈhɒspɪtl/",
-"supermarket":"/ˈsuːpəmɑːkɪt/",
-"museum":"/mjuˈziːəm/",
-"tomorrow":"/təˈmɒrəʊ/",
-"woman":"/ˈwʊmən/",
-"wish":"/wɪʃ/",
-"step":"/step/",
-"own":"/əʊn/",
-"on one's own":"/ɒn wʌnz əʊn/",
-"cross":"/krɒs/",
-"careful":"/ˈkeəfl/",
-"be careful":"/bi ˈkeəfl/",
-"underground":"/ˈʌndəɡraʊnd/",
-"hello":"/həˈləʊ/",
-"world":"/wɜːld/",
-"i":"/aɪ/",
-"reading":"/ˈriːdɪŋ/",
-"books":"/bʊks/",
-"today":"/təˈdeɪ/",
-"is":"/ɪz/",
-"a":"/ə/",
-"day":"/deɪ/",
-"every":"/ˈevri/",
-"time":"/taɪm/",
-"we":"/wiː/",
-"finish":"/ˈfɪnɪʃ/",
-"mum":"/mʌm/",
-"draw":"/drɔː/",
-"chorelist":"/ˈtʃɔːlɪst/",
-"can":"/kæn/",
-"get":"/ɡet/",
-"reward":"/rɪˈwɔːd/",
-"work":"/wɜːk/",
-"with":"/wɪð/",
-"one":"/wʌn/",
-"choose":"/tʃuːz/",
-"bedtime":"/ˈbedtaɪm/",
-"story":"/ˈstɔːri/",
-"two":"/tuː/",
-"watch":"/wɒtʃ/",
-"three":"/θriː/",
-"play":"/pleɪ/",
-"an":"/æn/",
-"hour":"/ˈaʊə(r)/",
-"helping":"/ˈhelpɪŋ/",
-"home":"/həʊm/",
-"rewarding":"/rɪˈwɔːdɪŋ/",
-"hi":"/haɪ/",
-"everyone":"/ˈevriwʌn/",
-"my":"/maɪ/",
-"name":"/neɪm/",
-"am":"/æm/",
-"old":"/əʊld/",
-"help":"/help/",
-"chores":"/tʃɔːz/",
-"in":"/ɪn/",
-"the":"/ðə/",
-"morning":"/ˈmɔːnɪŋ/",
-"room":"/ruːm/",
-"and":"/ænd/",
-"take":"/teɪk/",
-"out":"/aʊt/",
-"chicken":"/ˈtʃɪkɪn/",
-"after":"/ˈɑːftə(r)/",
-"lunch":"/lʌntʃ/",
-"afternoon":"/ˌɑːftəˈnuːn/",
-"bed":"/bed/",
-"jane":"/dʒeɪn/",
-"twelve":"/twelv/",
-"adam":"/ˈædəm/",
-"have":"/hæv/",
-"sister":"/ˈsɪstə(r)/",
-"brother":"/ˈbrʌðə(r)/",
-"share":"/ʃeə(r)/",
-"many":"/ˈmeni/",
-"father":"/ˈfɑːðə(r)/",
-"twice":"/twaɪs/",
-"aweek":"/ə wiːk/",
-"friday":"/ˈfraɪdeɪ/",
-"plant":"/plɑːnt/",
-"emily":"/ˈemɪli/",
-"evening":"/ˈiːvnɪŋ/",
-"how":"/haʊ/",
-"was":"/wəz/",
-"your":"/jɔː(r)/",
-"weekend":"/ˌwiːkˈend/",
-"it":"/ɪt/",
-"what":"/wɒt/",
-"about":"/əˈbaʊt/",
-"yours":"/jɔːz/",
-"did":"/dɪd/",
-"you":"/juː/",
-"do":"/duː/",
-"anything":"/ˈeniθɪŋ/",
-"special":"/ˈspeʃl/",
-"not":"/nɒt/",
-"really":"/ˈriːəli/",
-"just":"/dʒʌst/",
-"played":"/pleɪd/",
-"computer":"/kəmˈpjuːtə(r)/",
-"game":"/ɡeɪm/",
-"friends":"/frendz/",
-"didn't":"/ˈdɪdnt/",
-"know":"/nəʊ/",
-"were":"/wɜː(r)/",
-"into":"/ˈɪntuː/",
-"that":"/ðæt/",
-"i'd":"/aɪd/",
-"love":"/lʌv/",
-"to":"/tuː/",
-"next":"/nekst/",
-"going":"/ˈɡəʊɪŋ/",
-"this":"/ðɪs/",
-"wednesday":"/ˈwenzdeɪ/",
-"let":"/let/",
-"me":"/miː/",
-"down":"/daʊn/",
-"details":"/dɪˈteɪlz/",
-"moscow":"/ˈmɒskəʊ/",
-"go":"/ɡəʊ/",
-"skiing":"/ˈskiːɪŋ/",
-"need":"/niːd/",
-"scarf":"/skɑːf/",
-"gloves":"/ɡlʌvz/",
-"beijing":"/beɪˈdʒɪŋ/",
-"off":"/ɒf/",
-"when":"/wen/",
-"umbrella":"/ʌmˈbrelə/",
-"four":"/fɔː(r)/",
-"seasons":"/ˈsiːznz/",
-"black":"/blæk/",
-"clouds":"/klaʊdz/",
-"come":"/kʌm/",
-"begins":"/bɪˈɡɪnz/",
-"changes":"/ˈtʃeɪndʒɪz/",
-"quickly":"/ˈkwɪkli/",
-"people":"/ˈpiːpl/",
-"see":"/siː/",
-"often":"/ˈɒfn/",
-"shine":"/ʃaɪn/",
-"becomes":"/bɪˈkʌmz/",
-"why":"/waɪ/",
-"then":"/ðen/",
-"are":"/ɑː(r)/",
-"starts":"/stɑːts/",
-"interesting":"/ˈɪntrəstɪŋ/",
-"Sichuan":"/ˌsiːtʃˈwɑːn/",
-"Qatar":"/ˈkɑːtɑː(r)/",
   "hungry":"/ˈhʌŋɡri/",
   "truck":"/trʌk/"
 };
@@ -1279,6 +967,7 @@ function switchMode(mode){
     wordInputs = [];
     targetWords = [];
     currentMode = mode;
+    saveLastSession();
     document.querySelectorAll(".action-btn").forEach(b=>{
         if(b.id!=='btnShuffleMode' && b.id!=='btnReadZh' && b.id!=='btnShowPhonetic') b.classList.remove("active");
     });
@@ -1306,6 +995,8 @@ function loadArticle(artKey){
   closeImportModal();
   const txt=BUILTIN_ARTICLES[artKey];
   if(!txt){alert("该短文不存在");return;}
+  lastSource = {type:'article', key:artKey};
+  saveLastSession();
   startPracticeFromText(txt);
 }
 function loadPasted(){
@@ -1314,6 +1005,8 @@ function loadPasted(){
   addCustomText(text);
   document.getElementById('paste-text').value='';
   closeImportModal();
+  lastSource = {type:'text', content:text};
+  saveLastSession();
   startPracticeFromText(text);
 }
 async function startPracticeFromText(text){
@@ -1397,6 +1090,8 @@ async function showSentence(){
 async function showListenSentence(){
     forceStopRecordIfNeed();
     if('speechSynthesis' in window) speechSynthesis.cancel();
+    listenPaused = false;
+    updateListenPauseBtn();
     if(listenAutoTimer){clearTimeout(listenAutoTimer);listenAutoTimer=null;}
     const item = sentences[curIdx];
     document.getElementById("listen-progress").textContent = `第 ${curIdx+1} / ${sentences.length} 句`;
@@ -1423,10 +1118,33 @@ async function showListenSentence(){
     }
     playListenSentence();
 }
+function updateListenPauseBtn(){
+    const btn = document.getElementById("btn-listen-pause");
+    if(!btn) return;
+    btn.textContent = listenPaused ? "▶继续" : "⏸暂停";
+}
+function toggleListenPause(){
+    if(!('speechSynthesis' in window)){ alert('当前浏览器不支持语音合成'); return; }
+    if(!speechSynthesis.speaking && !speechSynthesis.paused){
+        // 当前没有朗读内容，直接播放本句
+        playListenSentence();
+        return;
+    }
+    if(speechSynthesis.paused){
+        speechSynthesis.resume();
+        listenPaused = false;
+    }else{
+        speechSynthesis.pause();
+        listenPaused = true;
+    }
+    updateListenPauseBtn();
+}
 function playListenSentence(){
     const item = sentences[curIdx];
     if(!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
+    listenPaused = false;
+    updateListenPauseBtn();
     const uEn = new SpeechSynthesisUtterance(item.en);
     uEn.lang = "en-US"; uEn.rate = 0.9;
     uEn.onend = function(){
@@ -1446,12 +1164,14 @@ function playListenSentence(){
 function listenNext(){
     if(listenAutoTimer){clearTimeout(listenAutoTimer);listenAutoTimer=null;}
     curIdx = (curIdx+1) % sentences.length;
+    saveLastSession();
     showListenSentence();
 }
 function listenPrev(){
     if(listenAutoTimer){clearTimeout(listenAutoTimer);listenAutoTimer=null;}
     if(curIdx <=0){alert("已经是第一句");return;}
     curIdx -=1;
+    saveLastSession();
     showListenSentence();
 }
 function clean(s){return s.replace(/[^\w]/g,'');}
@@ -1562,12 +1282,16 @@ function showVocabFull(){
 function closeVocab(){document.getElementById('vocab-mask').classList.remove('show');}
 function nextSentence(){
   if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
-  curIdx=(curIdx+1)%sentences.length;showSentence();
+  curIdx=(curIdx+1)%sentences.length;
+  saveLastSession();
+  showSentence();
 }
 function prevSentence(){
   if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
   if(curIdx<=0){alert('已经是第一句了');return;}
-  curIdx--;showSentence();
+  curIdx--;
+  saveLastSession();
+  showSentence();
 }
 function toggleEnHint(){
   const h=document.getElementById('en-hint');h.classList.toggle('show');
@@ -1590,12 +1314,41 @@ document.getElementById('file-input').addEventListener('change',async (e)=>{
       text=result.value;
     }else{text=await f.text();}
   }catch(err){alert('文件解析失败：'+err.message);return;}
+  lastSource = {type:'text', content:text};
+  saveLastSession();
   startPracticeFromText(text);
 });
-window.addEventListener('DOMContentLoaded',()=>{
+async function restoreLastSession(){
+  const sess = readLastSession();
+  if(sess && sess.source){
+    let text = null;
+    if(sess.source.type === 'article' && BUILTIN_ARTICLES[sess.source.key]){
+      text = BUILTIN_ARTICLES[sess.source.key];
+    }else if(sess.source.type === 'text' && sess.source.content && sess.source.content.trim()){
+      text = sess.source.content;
+    }
+    if(text){
+      currentMode = sess.mode === 'write' ? 'write' : 'listen';
+      lastSource = sess.source;
+      await startPracticeFromText(text);
+      if(sess.idx && sess.idx > 0 && sess.idx < sentences.length){
+        curIdx = sess.idx;
+        saveLastSession();
+        if(currentMode === 'write'){
+          switchMode('write');
+          showSentence();
+        }else{
+          switchMode('listen');
+          showListenSentence();
+        }
+      }
+      return;
+    }
+  }
   switchMode('listen');
   loadArticle('unit21');
-});
+}
+window.addEventListener('DOMContentLoaded',()=>{ restoreLastSession(); });
 </script>
 </body>
 </html>
