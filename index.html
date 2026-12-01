@@ -63,6 +63,7 @@
   .btn-phonetic{ background:#c4b5fd; color:#5b21b6; }
   .btn-listen{ background:#bbf7d0; color:#15803d; }
   .btn-write{ background:#ddd6fe; color:#6d28d9; }
+  .btn-exit{ background:#fecdd3; color:#b91c1c; }
   .action-btn:hover{ filter:brightness(0.92); }
   .action-btn.active{ outline:2px solid #222; }
   .view { display: none; min-height: calc(100vh - 130px); padding: 16px; }
@@ -323,6 +324,7 @@
     <button class="action-btn btn-vocab" onclick="showVocabFull()">📖 词库全文</button>
     <button class="action-btn btn-listen" id="btnListenMode" onclick="switchMode('listen')">🔊 听力练习</button>
     <button class="action-btn btn-write" id="btnWriteMode" onclick="switchMode('write')">✍️ 默写练习</button>
+    <button class="action-btn btn-exit" onclick="exitApp()">🚪退出</button>
   </div>
   <div class="bar-row">
     <button class="action-btn btn-shuffle" id="btnShuffleMode" onclick="toggleShuffle()">🔀 乱序</button>
@@ -469,6 +471,19 @@ function readLastSession(){
     const raw = localStorage.getItem(LAST_SESSION_KEY);
     return raw ? JSON.parse(raw) : null;
   }catch(e){ return null; }
+}
+// ==========【新增】退出应用按钮==========
+function exitApp(){
+  const ok = confirm("确定要退出练习吗？当前进度已经自动保存。");
+  if(!ok) return;
+  //停止语音、定时器
+  if(listenAutoTimer) clearTimeout(listenAutoTimer);
+  if(autoTimer) clearTimeout(autoTimer);
+  if(errTipTimer) clearTimeout(errTipTimer);
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  //尝试关闭标签页，浏览器不允许则跳转空白页
+  window.close();
+  window.location.href = "about:blank";
 }
 // ==========自定义文本本地存储模块==========
 const STORAGE_KEY = "english_custom_texts";
